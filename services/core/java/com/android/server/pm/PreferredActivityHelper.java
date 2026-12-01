@@ -150,20 +150,39 @@ final class PreferredActivityHelper {
                 intent, null, MATCH_DIRECT_BOOT_AWARE | MATCH_DIRECT_BOOT_UNAWARE, userId);
         final ResolveInfo preferredResolveInfo = findPreferredActivityNotLocked(snapshot,
                 intent, null, 0, resolveInfos, true, false, false, userId);
-        final String packageName = preferredResolveInfo != null
+        String packageName = preferredResolveInfo != null
                 && preferredResolveInfo.activityInfo != null
                 ? preferredResolveInfo.activityInfo.packageName : null;
         final String currentPackageName = mPm.getActiveLauncherPackageName(userId);
+        final String[] callingPackages = snapshot.getPackagesForUid(Binder.getCallingUid());
+        final boolean calledByPermissionController = callingPackages != null
+                && ArrayUtils.contains(callingPackages, mPm.mRequiredPermissionControllerPackage);
+        boolean seededConfiguredDefault = false;
+
+        // When no HOME role holder exists, seed it from the configured default launcher.
+        // This keeps role assignment in system_server and leaves existing choices intact.
+        if (currentPackageName == null && packageName == null) {
+            final String configuredPackageName = mPm.mContext.getString(
+                    com.android.internal.R.string.config_defaultHome);
+            for (int i = 0; i < resolveInfos.size(); i++) {
+                final ResolveInfo resolveInfo = resolveInfos.get(i);
+                if (resolveInfo.activityInfo != null && TextUtils.equals(
+                        resolveInfo.activityInfo.packageName, configuredPackageName)) {
+                    packageName = configuredPackageName;
+                    seededConfiguredDefault = true;
+                    break;
+                }
+            }
+        }
+        // PermissionController temporarily leaves the role empty while switching launchers. A
+        // stale preferred activity must not restore the old holder, but the initial configured
+        // default still needs to be seeded when no preferred activity exists yet.
+        if (calledByPermissionController && !seededConfiguredDefault) {
+            return false;
+        }
         if (TextUtils.equals(currentPackageName, packageName)) {
             return false;
         }
-        final String[] callingPackages = snapshot.getPackagesForUid(Binder.getCallingUid());
-        if (callingPackages != null && ArrayUtils.contains(callingPackages,
-                mPm.mRequiredPermissionControllerPackage)) {
-            // PermissionController manages default home directly.
-            return false;
-        }
-
         if (packageName == null) {
             // Keep the default home package in RoleManager.
             return false;

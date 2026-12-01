@@ -41,6 +41,7 @@ import android.os.ResultReceiver;
 import android.os.ShellCallback;
 import android.util.Slog;
 
+import com.android.internal.util.RecentsComponentResolver;
 import com.android.server.LocalServices;
 import com.android.server.infra.AbstractMasterSystemService;
 import com.android.server.infra.FrameworkResourcesServiceNameResolver;
@@ -189,6 +190,8 @@ public class AppPredictionManagerService extends
             if (!(ctx.checkCallingPermission(PACKAGE_USAGE_STATS) == PERMISSION_GRANTED
                     || mServiceNameResolver.isTemporary(userId)
                     || mActivityTaskManagerInternal.isCallerRecents(Binder.getCallingUid())
+                    || RecentsComponentResolver.isConfiguredRecentsUid(ctx,
+                            Binder.getCallingUid())
                     || Binder.getCallingUid() == Process.SYSTEM_UID)) {
 
                 String msg = "Permission Denial: " + func + " from pid="

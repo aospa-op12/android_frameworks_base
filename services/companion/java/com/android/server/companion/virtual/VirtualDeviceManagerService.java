@@ -91,6 +91,7 @@ import com.android.internal.annotations.SystemServerLock;
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.util.DumpUtils;
 import com.android.internal.util.NamedLock;
+import com.android.internal.util.RecentsComponentResolver;
 import com.android.internal.widget.LockPatternUtils;
 import com.android.modules.expresslog.Counter;
 import com.android.server.LocalServices;
@@ -542,10 +543,25 @@ public class VirtualDeviceManagerService extends SystemService implements Watchd
         if (mActivityTaskManagerInternal.isCallerRecents(callingUid)) {
             return;
         }
-        final RoleManager roleManager = getContext().getSystemService(RoleManager.class);
-        final List<String> homePackages = roleManager.getRoleHolders(RoleManager.ROLE_HOME);
         final String[] callerPackages =
                 getContext().getPackageManager().getPackagesForUid(callingUid);
+        for (String recentsPackage : RecentsComponentResolver.getConfiguredRecentsPackages(
+                getContext())) {
+            for (String callerPackage : callerPackages) {
+                if (recentsPackage.equals(callerPackage)) {
+                    return;
+                }
+            }
+        }
+        final RoleManager roleManager = getContext().getSystemService(RoleManager.class);
+        final long identity = Binder.clearCallingIdentity();
+        final List<String> homePackages;
+        try {
+            homePackages = roleManager.getRoleHoldersAsUser(RoleManager.ROLE_HOME,
+                    UserHandle.of(UserHandle.getUserId(callingUid)));
+        } finally {
+            Binder.restoreCallingIdentity(identity);
+        }
         for (int i = 0; i < callerPackages.length; i++) {
             for (int j = 0; j < homePackages.size(); j++) {
                 if (callerPackages[i].equals(homePackages.get(j))) {
@@ -742,7 +758,6 @@ public class VirtualDeviceManagerService extends SystemService implements Watchd
 
         @Override // Binder call
         public void unregisterAutomatedPackageListener(IAutomatedPackageListener listener) {
-            checkCallerIsRecentsOrHomeRoleHolder();
             mAutomatedPackagesRepository.unregisterAutomatedPackageListener(listener);
         }
 
