@@ -1098,6 +1098,7 @@ public class ComputerEngine implements Computer {
         allHomeCandidates.addAll(resolveInfos);
 
         String packageName = mDefaultAppProvider.getDefaultHome(userId);
+        boolean usedPreferredActivity = false;
         if (packageName == null) {
             // Role changes are not and cannot be atomic because its implementation lives inside
             // a system app, so when the home role changes, there is a window when the previous
@@ -1114,10 +1115,29 @@ public class ComputerEngine implements Computer {
             ResolveInfo preferredResolveInfo =  result.mPreferredResolveInfo;
             if (preferredResolveInfo != null && preferredResolveInfo.activityInfo != null) {
                 packageName = preferredResolveInfo.activityInfo.packageName;
+                usedPreferredActivity = true;
             }
         }
+        boolean usedConfiguredDefault = false;
         if (packageName == null) {
+            packageName = mContext.getString(com.android.internal.R.string.config_defaultHome);
+            usedConfiguredDefault = !TextUtils.isEmpty(packageName);
+        }
+        if (TextUtils.isEmpty(packageName)) {
             return null;
+        }
+
+        if (usedConfiguredDefault && !usedPreferredActivity
+                && mDefaultAppProvider.getDefaultHome(userId) == null) {
+            final String configuredPackageName = packageName;
+            mDefaultAppProvider.setDefaultHome(configuredPackageName, userId,
+                    mContext.getMainExecutor(),
+                    successful -> {
+                        if (!successful) {
+                            Slog.w(TAG, "Unable to seed configured HOME role holder: "
+                                    + configuredPackageName);
+                        }
+                    });
         }
 
         int resolveInfosSize = resolveInfos.size();

@@ -26,8 +26,10 @@ import android.app.Activity;
 import android.companion.virtual.computercontrol.IAutomatedPackageListener;
 import android.content.ComponentName;
 import android.content.Intent;
+import android.os.Binder;
 import android.os.Bundle;
 import android.os.Handler;
+import android.os.IBinder;
 import android.os.Parcel;
 import android.os.RemoteCallbackList;
 import android.os.RemoteException;
@@ -66,8 +68,18 @@ public final class AutomatedPackagesRepository {
     private final Object mLock = new Object();
 
     @GuardedBy("mLock")
+    private final ArrayMap<IBinder, Integer> mAutomatedPackageListenerUids = new ArrayMap<>();
+
+    @GuardedBy("mLock")
     private final RemoteCallbackList<IAutomatedPackageListener> mAutomatedPackageListeners =
-            new RemoteCallbackList<>();
+            new RemoteCallbackList<>() {
+                @Override
+                public void onCallbackDied(IAutomatedPackageListener listener) {
+                    synchronized (mLock) {
+                        mAutomatedPackageListenerUids.remove(listener.asBinder());
+                    }
+                }
+            };
 
     // Currently automated package names keyed by device owner and user id.
     // The listeners need to be notified if this changes.
@@ -96,7 +108,9 @@ public final class AutomatedPackagesRepository {
     /** Register a listener for automated package changes. */
     public void registerAutomatedPackageListener(IAutomatedPackageListener listener) {
         synchronized (mLock) {
-            mAutomatedPackageListeners.register(listener);
+            if (mAutomatedPackageListeners.register(listener)) {
+                mAutomatedPackageListenerUids.put(listener.asBinder(), Binder.getCallingUid());
+            }
 
             // Immediately dispatch the currently automated packages.
             for (int i = 0; i < mAutomatedPackages.size(); ++i) {
@@ -121,7 +135,12 @@ public final class AutomatedPackagesRepository {
     /** Unregister a listener for automated package changes. */
     public void unregisterAutomatedPackageListener(IAutomatedPackageListener listener) {
         synchronized (mLock) {
+            final Integer registeredUid = mAutomatedPackageListenerUids.get(listener.asBinder());
+            if (registeredUid == null || registeredUid != Binder.getCallingUid()) {
+                throw new SecurityException("Caller did not register this listener.");
+            }
             mAutomatedPackageListeners.unregister(listener);
+            mAutomatedPackageListenerUids.remove(listener.asBinder());
         }
     }
 
