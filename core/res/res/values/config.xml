@@ -2518,6 +2518,8 @@
 
     <!-- The name of the package that will hold the assistant role by default. -->
     <string name="config_defaultAssistant" translatable="false" />
+    <!-- The name of the package that will hold the home role by default. -->
+    <string name="config_defaultHome" translatable="false">com.android.launcher3</string>
     <!-- Whether the default assistant settings should be shown. -->
     <bool name="config_showDefaultAssistant">true</bool>
     <!-- The name of the package that will hold the browser role by default. -->
@@ -3962,6 +3964,11 @@
          use the default systemui implementation: com.android.systemui/.recents.RecentsActivity -->
     <string name="config_recentsComponentName" translatable="false"
             >com.android.launcher3/com.android.quickstep.RecentsActivity</string>
+
+    <!-- Maps a default home package to its recents activity component. -->
+    <string-array name="config_recentsComponentMappings" translatable="false">
+        <item>com.android.launcher3|com.android.launcher3/com.android.quickstep.RecentsActivity</item>
+    </string-array>
 
     <!-- SystemUi service component -->
     <string name="config_systemUIServiceComponent" translatable="false"
