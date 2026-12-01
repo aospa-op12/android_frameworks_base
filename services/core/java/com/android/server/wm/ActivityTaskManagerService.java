@@ -1231,6 +1231,16 @@ public class ActivityTaskManagerService extends IActivityTaskManager.Stub {
         }
 
         @Override
+        public void onUserUnlocking(@NonNull TargetUser user) {
+            synchronized (mService.getGlobalLock()) {
+                if (user.getUserIdentifier()
+                        == mService.mRootWindowContainer.mCurrentUser) {
+                    mService.mRecentTasks.updateRecentsComponentForCurrentUser();
+                }
+            }
+        }
+
+        @Override
         public void onUserUnlocked(@NonNull TargetUser user) {
             synchronized (mService.getGlobalLock()) {
                 mService.mTaskSupervisor.onUserUnlocked(user.getUserIdentifier());
@@ -8026,8 +8036,11 @@ public class ActivityTaskManagerService extends IActivityTaskManager.Stub {
         @Override
         public boolean switchUser(int userId, UserState userState) {
             synchronized (mGlobalLock) {
-                mRecentTasks.invalidateIsHomeRecents();
-                return mRootWindowContainer.switchUser(userId, userState);
+                final boolean switched = mRootWindowContainer.switchUser(userId, userState);
+                if (switched) {
+                    mRecentTasks.updateRecentsComponentForCurrentUser();
+                }
+                return switched;
             }
         }
 

@@ -363,6 +363,7 @@ import com.android.internal.util.DumpUtils;
 import com.android.internal.util.FastPrintWriter;
 import com.android.internal.util.FrameworkStatsLog;
 import com.android.internal.util.LatencyTracker;
+import com.android.internal.util.RecentsComponentResolver;
 import com.android.internal.util.ToBooleanFunction;
 import com.android.internal.view.WindowManagerPolicyThread;
 import com.android.server.AnimationThread;
@@ -7150,7 +7151,9 @@ public class WindowManagerService extends IWindowManager.Stub
 
     @Override
     public InputChannel createInputConsumer(IBinder token, String name, int displayId) {
-        if (!mAtmService.isCallerRecents(Binder.getCallingUid())
+        final int callingUid = Binder.getCallingUid();
+        if (!mAtmService.isCallerRecents(callingUid)
+                && !RecentsComponentResolver.isConfiguredRecentsUid(mContext, callingUid)
                 && mContext.checkCallingOrSelfPermission(INPUT_CONSUMER) != PERMISSION_GRANTED) {
             throw new SecurityException("createInputConsumer requires INPUT_CONSUMER permission");
         }
@@ -7167,7 +7170,9 @@ public class WindowManagerService extends IWindowManager.Stub
 
     @Override
     public boolean destroyInputConsumer(IBinder token, int displayId) {
-        if (!mAtmService.isCallerRecents(Binder.getCallingUid())
+        final int callingUid = Binder.getCallingUid();
+        if (!mAtmService.isCallerRecents(callingUid)
+                && !RecentsComponentResolver.isConfiguredRecentsUid(mContext, callingUid)
                 && mContext.checkCallingOrSelfPermission(INPUT_CONSUMER) != PERMISSION_GRANTED) {
             throw new SecurityException("destroyInputConsumer requires INPUT_CONSUMER permission");
         }
