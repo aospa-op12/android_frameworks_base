@@ -1130,6 +1130,8 @@ public class AppOpsManager {
     /** @hide Access to body sensors such as heart rate, etc. */
     @UnsupportedAppUsage
     public static final int OP_BODY_SENSORS = AppOpEnums.APP_OP_BODY_SENSORS;
+    /** @hide Access to motion sensors such as the accelerometer and gyroscope. */
+    public static final int OP_READ_MOTION_SENSORS = AppOpEnums.APP_OP_READ_MOTION_SENSORS;
     /** @hide Read previously received cell broadcast messages. */
     @UnsupportedAppUsage
     public static final int OP_READ_CELL_BROADCASTS = AppOpEnums.APP_OP_READ_CELL_BROADCASTS;
@@ -1830,7 +1832,7 @@ public class AppOpsManager {
 
     /** @hide */
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
-    public static final int _NUM_OP = 179;
+    public static final int _NUM_OP = 180;
 
     /**
      * All app ops represented as strings.
@@ -1865,6 +1867,7 @@ public class AppOpsManager {
             OPSTR_PROCESS_OUTGOING_CALLS,
             OPSTR_USE_FINGERPRINT,
             OPSTR_BODY_SENSORS,
+            OPSTR_READ_MOTION_SENSORS,
             OPSTR_READ_CELL_BROADCASTS,
             OPSTR_MOCK_LOCATION,
             OPSTR_READ_EXTERNAL_STORAGE,
@@ -2097,6 +2100,9 @@ public class AppOpsManager {
     /** Access to body sensors such as heart rate, etc. */
     public static final String OPSTR_BODY_SENSORS
             = "android:body_sensors";
+    /** @hide Access to motion sensors such as the accelerometer and gyroscope. */
+    public static final String OPSTR_READ_MOTION_SENSORS
+            = "android:read_motion_sensors";
     /** Read previously received cell broadcast messages. */
     public static final String OPSTR_READ_CELL_BROADCASTS
             = "android:read_cell_broadcasts";
@@ -3688,7 +3694,10 @@ public class AppOpsManager {
                 "ACCESS_HID", AppOpInfo.PCC_MODE_INHERIT)
                 .setPermission(
                     com.android.hardware.input.Flags.hidApi()
-                            ? Manifest.permission.ACCESS_HID : null).build()
+                            ? Manifest.permission.ACCESS_HID : null).build(),
+        new AppOpInfo.Builder(OP_READ_MOTION_SENSORS, OPSTR_READ_MOTION_SENSORS,
+                "READ_MOTION_SENSORS", AppOpInfo.PCC_MODE_INHERIT)
+                .setDefaultMode(AppOpsManager.MODE_ALLOWED).build()
     };
 
     // The number of longs needed to form a full bitmask of app ops
