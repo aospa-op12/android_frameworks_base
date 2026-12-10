@@ -16,10 +16,17 @@
 
 package com.android.systemui.qs.tiles;
 
-import android.content.Context;
+import static android.app.usage.NetworkStats.Bucket.STATE_ALL;
+import static android.app.usage.NetworkStats.Bucket.TAG_NONE;
 import static com.android.systemui.util.PluralMessageFormaterKt.icuMessageFormat;
 
+import android.app.usage.NetworkStats;
+import android.app.usage.NetworkStats.Bucket;
+import android.app.usage.NetworkStatsManager;
+import android.content.Context;
 import android.content.Intent;
+import android.content.SharedPreferences;
+import android.net.ConnectivityManager;
 // QTI_BEGIN: 2020-04-22: WLAN: wifi: refactor Wi-Fi generation UI enhancements
 import android.net.wifi.ScanResult;
 // QTI_END: 2020-04-22: WLAN: wifi: refactor Wi-Fi generation UI enhancements
@@ -31,6 +38,9 @@ import android.provider.Settings;
 import android.service.quicksettings.Tile;
 import android.util.Log;
 import android.widget.Switch;
+
+import java.text.NumberFormat;
+import java.util.Locale;
 
 import androidx.annotation.Nullable;
 
@@ -69,6 +79,28 @@ public class HotspotTile extends QSTileImpl<BooleanState> {
     private final HotspotAndDataSaverCallbacks mCallbacks = new HotspotAndDataSaverCallbacks();
     private boolean mListening;
     private WifiManager mWifiManager;
+    private final Handler mUsageHandler;
+    private long mSessionUsageBytes = -1;
+    private NetworkStatsManager mNetworkStatsManager;
+
+    private static final String SESSION_USAGE_PREFERENCES = "hotspot_session_usage";
+    private static final String SESSION_ACTIVE = "session_active";
+    private static final String SESSION_BASELINE_BYTES = "baseline_bytes";
+    private static final long SESSION_USAGE_REFRESH_INTERVAL_MS = 10_000;
+    private static final int[] UPSTREAM_NETWORK_TYPES = new int[] {
+            ConnectivityManager.TYPE_MOBILE,
+            ConnectivityManager.TYPE_WIFI,
+    };
+
+    private final Runnable mSessionUsagePoll = new Runnable() {
+        @Override
+        public void run() {
+            if (!mListening) return;
+            updateSessionUsage();
+            refreshState();
+            mUsageHandler.postDelayed(this, SESSION_USAGE_REFRESH_INTERVAL_MS);
+        }
+    };
 
     @Inject
     public HotspotTile(
@@ -87,12 +119,14 @@ public class HotspotTile extends QSTileImpl<BooleanState> {
     ) {
         super(host, uiEventLogger, backgroundLooper, mainHandler, falsingManager, metricsLogger,
                 statusBarStateController, activityStarter, qsLogger);
+        mUsageHandler = new Handler(backgroundLooper);
         mHotspotController = hotspotController;
         mDataSaverController = dataSaverController;
         mUserManager = userManager;
         mHotspotController.observe(this, mCallbacks);
         mDataSaverController.observe(this, mCallbacks);
         mWifiManager = (WifiManager) mContext.getSystemService(Context.WIFI_SERVICE);
+        mNetworkStatsManager = mContext.getSystemService(NetworkStatsManager.class);
     }
 
     @Override
@@ -112,6 +146,10 @@ public class HotspotTile extends QSTileImpl<BooleanState> {
         mListening = listening;
         if (listening) {
             refreshState();
+            mUsageHandler.removeCallbacks(mSessionUsagePoll);
+            mUsageHandler.post(mSessionUsagePoll);
+        } else {
+            mUsageHandler.removeCallbacks(mSessionUsagePoll);
         }
     }
 
@@ -196,13 +234,14 @@ public class HotspotTile extends QSTileImpl<BooleanState> {
         }
 
         state.secondaryLabel = getSecondaryLabel(isTileActive, isTransient, isDataSaverEnabled,
-                numConnectedDevices, isWifiTetheringAllowed);
+                numConnectedDevices, isWifiTetheringAllowed, mSessionUsageBytes);
         state.stateDescription = state.secondaryLabel;
     }
 
     @Nullable
     private String getSecondaryLabel(boolean isActive, boolean isTransient,
-            boolean isDataSaverEnabled, int numConnectedDevices, boolean isWifiTetheringAllowed) {
+            boolean isDataSaverEnabled, int numConnectedDevices, boolean isWifiTetheringAllowed,
+            long sessionUsageBytes) {
         if (!isWifiTetheringAllowed) {
             return mContext.getString(
                     com.android.wifitrackerlib.R.string.wifitrackerlib_admin_restricted_network);
@@ -211,6 +250,18 @@ public class HotspotTile extends QSTileImpl<BooleanState> {
         } else if (isDataSaverEnabled) {
             return mContext.getString(
                     R.string.quick_settings_hotspot_secondary_label_data_saver_enabled);
+        } else if (isActive && sessionUsageBytes >= 0) {
+            final String usage = formatSessionUsage(sessionUsageBytes);
+            if (numConnectedDevices <= 0) {
+                return mContext.getString(
+                        R.string.quick_settings_hotspot_secondary_label_usage, usage);
+            }
+            final String connectedDevices = icuMessageFormat(mContext.getResources(),
+                    R.string.quick_settings_hotspot_secondary_label_num_devices,
+                    numConnectedDevices);
+            return mContext.getString(
+                    R.string.quick_settings_hotspot_secondary_label_usage_and_devices,
+                    connectedDevices, usage);
         } else if (numConnectedDevices > 0 && isActive) {
             return icuMessageFormat(mContext.getResources(),
                     R.string.quick_settings_hotspot_secondary_label_num_devices,
@@ -218,6 +269,72 @@ public class HotspotTile extends QSTileImpl<BooleanState> {
         }
 
         return null;
+    }
+
+    private void updateSessionUsage() {
+        updateSessionUsage(mHotspotController.isHotspotEnabled());
+    }
+
+    private void updateSessionUsage(boolean hotspotEnabled) {
+        if (!hotspotEnabled) {
+            mSessionUsageBytes = -1;
+            mContext.getSharedPreferences(SESSION_USAGE_PREFERENCES, Context.MODE_PRIVATE)
+                    .edit().clear().apply();
+            return;
+        }
+        try {
+            final long totalBytes = readTotalTetheredBytes();
+            final SharedPreferences preferences = mContext.getSharedPreferences(
+                    SESSION_USAGE_PREFERENCES, Context.MODE_PRIVATE);
+            if (!preferences.getBoolean(SESSION_ACTIVE, false)
+                    || !preferences.contains(SESSION_BASELINE_BYTES)) {
+                preferences.edit()
+                        .putBoolean(SESSION_ACTIVE, true)
+                        .putLong(SESSION_BASELINE_BYTES, totalBytes)
+                        .apply();
+                mSessionUsageBytes = 0;
+            } else {
+                mSessionUsageBytes = Math.max(0,
+                        totalBytes - preferences.getLong(SESSION_BASELINE_BYTES, totalBytes));
+            }
+        } catch (RuntimeException e) {
+            Log.w(TAG, "Unable to read hotspot session usage", e);
+            mSessionUsageBytes = -1;
+        }
+    }
+
+    private long readTotalTetheredBytes() {
+        if (mNetworkStatsManager == null) {
+            throw new IllegalStateException("NetworkStatsManager unavailable");
+        }
+        long totalBytes = 0;
+        for (int networkType : UPSTREAM_NETWORK_TYPES) {
+            try (NetworkStats stats = mNetworkStatsManager.queryDetailsForUidTagState(
+                    networkType, null, Long.MIN_VALUE, Long.MAX_VALUE,
+                    NetworkStats.Bucket.UID_TETHERING, TAG_NONE, STATE_ALL)) {
+                final Bucket bucket = new Bucket();
+                while (stats.getNextBucket(bucket)) {
+                    totalBytes += bucket.getRxBytes() + bucket.getTxBytes();
+                }
+            }
+        }
+        return totalBytes;
+    }
+
+    private String formatSessionUsage(long bytes) {
+        final double kb = 1024.0;
+        final double mb = kb * 1024;
+        final double gb = mb * 1024;
+        final NumberFormat format = NumberFormat.getNumberInstance(Locale.getDefault());
+        format.setGroupingUsed(false);
+        format.setMaximumFractionDigits(2);
+        if (bytes < mb) {
+            return format.format(bytes / kb) + " KB";
+        } else if (bytes < gb) {
+            return format.format(bytes / mb) + " MB";
+        }
+        format.setMinimumFractionDigits(2);
+        return format.format(bytes / gb) + " GB";
     }
 
     @Override
@@ -243,6 +360,14 @@ public class HotspotTile extends QSTileImpl<BooleanState> {
             mCallbackInfo.isHotspotEnabled = enabled;
             mCallbackInfo.numConnectedDevices = numDevices;
             refreshState(mCallbackInfo);
+            mUsageHandler.post(() -> {
+                updateSessionUsage(enabled);
+                refreshState();
+            });
+            if (mListening) {
+                mUsageHandler.removeCallbacks(mSessionUsagePoll);
+                mUsageHandler.post(mSessionUsagePoll);
+            }
         }
 
         @Override
