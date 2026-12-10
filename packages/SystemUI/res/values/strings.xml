@@ -1218,6 +1218,9 @@
         =1 {# device}
         other {# devices}
     }</string>
+    <!-- QuickSettings: Hotspot. Session usage is shown before connected devices. -->
+    <string name="quick_settings_hotspot_secondary_label_usage">%1$s used this session</string>
+    <string name="quick_settings_hotspot_secondary_label_usage_and_devices">%1$s connected, %2$s used this session</string>
     <!-- QuickSettings: Notifications [CHAR LIMIT=NONE] -->
     <!-- QuickSettings: Flashlight [CHAR LIMIT=NONE] -->
     <string name="quick_settings_flashlight_label">Flashlight</string>
