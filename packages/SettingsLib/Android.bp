@@ -47,6 +47,7 @@ android_library {
         "SettingsLibExpandablePreference",
         "SettingsLibFooterPreference",
         "SettingsLibHelpUtils",
+        "SettingsLibHapticFeedback",
         "SettingsLibIllustrationPreference",
         "SettingsLibIntroPreference",
         "SettingsLibLayoutPreference",

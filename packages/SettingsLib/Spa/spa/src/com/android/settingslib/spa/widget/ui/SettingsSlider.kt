@@ -21,10 +21,15 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import com.android.settingslib.spa.framework.theme.surfaceTone
 import kotlin.math.roundToInt
 
@@ -37,12 +42,22 @@ fun SettingsSlider(
     onValueChangeFinished: (() -> Unit)? = null,
     showSteps: Boolean = false,
 ) {
+    val context = LocalContext.current
+    val hapticFeedback = LocalHapticFeedback.current
     var sliderPosition by rememberSaveable { mutableStateOf(initValue.toFloat()) }
+    var lastHapticProgress by remember { mutableIntStateOf(initValue) }
     Slider(
         value = sliderPosition,
         onValueChange = {
             sliderPosition = it
             onValueChange?.invoke(sliderPosition.roundToInt())
+            val progress = sliderPosition.roundToInt()
+            if (progress != lastHapticProgress) {
+                if (isSettingsPreferenceHapticsEnabled(context)) {
+                    hapticFeedback.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                }
+                lastHapticProgress = progress
+            }
         },
         modifier = modifier,
         valueRange = valueRange.first.toFloat()..valueRange.last.toFloat(),

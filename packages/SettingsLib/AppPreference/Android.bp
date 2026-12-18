@@ -19,6 +19,7 @@ android_library {
     resource_dirs: ["res"],
 
     static_libs: [
+        "SettingsLibHapticFeedback",
         "SettingsLibSettingsTheme",
         "androidx.annotation_annotation",
         "androidx.preference_preference",

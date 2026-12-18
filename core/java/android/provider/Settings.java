@@ -6372,6 +6372,16 @@ public final class Settings {
         public static final String HAPTIC_FEEDBACK_ENABLED = "haptic_feedback_enabled";
 
         /**
+         * Whether vibration should be enabled for settings preferences (switches and sliders).
+         * The value is boolean (1 or 0).
+         *
+         * @hide
+         */
+        @Readable
+        public static final String PREFERENCE_VIBRATION_ENABLED =
+                "accessibility_preference_vibration_enabled";
+
+        /**
          * @deprecated Each application that shows web suggestions should have its own
          * setting for this.
          */
@@ -7225,6 +7235,7 @@ public final class Settings {
             PUBLIC_SETTINGS.add(DTMF_TONE_WHEN_DIALING);
             PUBLIC_SETTINGS.add(SOUND_EFFECTS_ENABLED);
             PUBLIC_SETTINGS.add(HAPTIC_FEEDBACK_ENABLED);
+            PUBLIC_SETTINGS.add(PREFERENCE_VIBRATION_ENABLED);
             PUBLIC_SETTINGS.add(SHOW_WEB_SUGGESTIONS);
             PUBLIC_SETTINGS.add(VIBRATE_WHEN_RINGING);
             PUBLIC_SETTINGS.add(APPLY_RAMPING_RINGER);
@@ -7345,6 +7356,7 @@ public final class Settings {
         static {
             CLONE_TO_MANAGED_PROFILE.add(DATE_FORMAT);
             CLONE_TO_MANAGED_PROFILE.add(HAPTIC_FEEDBACK_ENABLED);
+            CLONE_TO_MANAGED_PROFILE.add(PREFERENCE_VIBRATION_ENABLED);
             CLONE_TO_MANAGED_PROFILE.add(SOUND_EFFECTS_ENABLED);
             CLONE_TO_MANAGED_PROFILE.add(TEXT_SHOW_PASSWORD);
             CLONE_TO_MANAGED_PROFILE.add(TIME_12_24);

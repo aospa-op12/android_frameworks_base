@@ -16,8 +16,6 @@
 
 package com.android.settingslib.widget;
 
-import static android.view.HapticFeedbackConstants.CLOCK_TICK;
-
 import android.content.Context;
 import android.content.res.Resources;
 import android.content.res.TypedArray;
@@ -40,6 +38,7 @@ import androidx.annotation.StringRes;
 import androidx.preference.Preference;
 import androidx.preference.PreferenceViewHolder;
 
+import com.android.settingslib.utils.HapticFeedbackUtils;
 import com.android.settingslib.widget.preference.slider.R;
 
 import com.google.android.material.slider.LabelFormatter;
@@ -661,11 +660,11 @@ public class SliderPreference extends Preference {
                 setValueInternal(sliderValue, false);
                 switch (mHapticFeedbackMode) {
                     case HAPTIC_FEEDBACK_MODE_ON_TICKS:
-                        slider.performHapticFeedback(CLOCK_TICK);
+                        HapticFeedbackUtils.performSliderFeedback(slider);
                         break;
                     case HAPTIC_FEEDBACK_MODE_ON_ENDS:
                         if (mSliderValue == mMax || mSliderValue == mMin) {
-                            slider.performHapticFeedback(CLOCK_TICK);
+                            HapticFeedbackUtils.performSliderEdgeFeedback(slider);
                         }
                         break;
                 }

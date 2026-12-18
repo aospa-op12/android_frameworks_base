@@ -19,15 +19,20 @@ package com.android.settingslib.widget;
 import android.content.Context;
 import android.util.AttributeSet;
 import android.view.View;
+import android.widget.CompoundButton;
 
 import androidx.preference.PreferenceViewHolder;
 import androidx.preference.SwitchPreferenceCompat;
 
+import com.android.settingslib.utils.HapticFeedbackUtils;
 import com.android.settingslib.widget.preference.app.R;
+
 /**
  * The SwitchPreference for the pages need to show apps icon.
  */
 public class AppSwitchPreference extends SwitchPreferenceCompat {
+
+    private View mSwitchView;
 
     public AppSwitchPreference(Context context, AttributeSet attrs, int defStyleAttr,
             int defStyleRes) {
@@ -61,9 +66,29 @@ public class AppSwitchPreference extends SwitchPreferenceCompat {
     public void onBindViewHolder(PreferenceViewHolder holder) {
         super.onBindViewHolder(holder);
         final View switchView = holder.findViewById(androidx.preference.R.id.switchWidget);
+        mSwitchView = switchView;
         if (switchView != null) {
             final View rootView = switchView.getRootView();
             rootView.setFilterTouchesWhenObscured(true);
+        }
+        if (switchView instanceof CompoundButton compoundButton) {
+            compoundButton.setOnCheckedChangeListener((buttonView, isChecked) -> {
+                if (!callChangeListener(isChecked)) {
+                    buttonView.setChecked(!isChecked);
+                    return;
+                }
+                setChecked(isChecked);
+                HapticFeedbackUtils.performToggleFeedback(buttonView);
+            });
+        }
+    }
+
+    @Override
+    public void performClick() {
+        final boolean wasChecked = isChecked();
+        super.performClick();
+        if (wasChecked != isChecked() && mSwitchView != null) {
+            HapticFeedbackUtils.performToggleFeedback(mSwitchView);
         }
     }
 }

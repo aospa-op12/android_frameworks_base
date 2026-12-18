@@ -27,6 +27,7 @@ import androidx.compose.material.icons.outlined.AirplanemodeActive
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
@@ -35,6 +36,7 @@ import com.android.settingslib.spa.framework.theme.SettingsTheme
 import com.android.settingslib.spa.framework.util.wrapOnSwitchWithLog
 import com.android.settingslib.spa.widget.ui.SettingsIcon
 import com.android.settingslib.spa.widget.ui.SettingsSwitch
+import com.android.settingslib.utils.HapticFeedbackUtils
 
 /**
  * The widget model for [SwitchPreference] widget.
@@ -118,18 +120,27 @@ internal fun InternalSwitchPreference(
     paddingVertical: Dp = SettingsDimension.itemPaddingVertical,
     onCheckedChange: ((newChecked: Boolean) -> Unit)?,
 ) {
+    val context = LocalContext.current
     val indication = LocalIndication.current
     val onChangeWithLog = wrapOnSwitchWithLog(onCheckedChange)
+    val onChangeWithHaptics: ((Boolean) -> Unit)? = onChangeWithLog?.let { onChange ->
+        { newChecked: Boolean ->
+            val hapticsWereEnabled =
+                HapticFeedbackUtils.isPreferenceVibrationEnabled(context)
+            onChange(newChecked)
+            HapticFeedbackUtils.performToggleFeedback(context, hapticsWereEnabled)
+        }
+    }
     val interactionSource = remember { MutableInteractionSource() }
     val localModifier =
-        if (checked != null && onChangeWithLog != null) {
+        if (checked != null && onChangeWithHaptics != null) {
             modifier.toggleable(
                 value = checked,
                 interactionSource = interactionSource,
                 indication = indication,
                 enabled = changeable,
                 role = Role.Switch,
-                onValueChange = onChangeWithLog,
+                onValueChange = onChangeWithHaptics,
             )
         } else modifier
     BasePreference(
