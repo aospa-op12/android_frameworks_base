@@ -27,6 +27,7 @@ import androidx.annotation.Nullable;
 import androidx.preference.PreferenceViewHolder;
 import androidx.preference.TwoStatePreference;
 
+import com.android.settingslib.utils.HapticFeedbackUtils;
 import com.android.settingslib.widget.mainswitch.R;
 
 import java.util.ArrayList;
@@ -88,6 +89,7 @@ public class MainSwitchPreference extends TwoStatePreference implements OnChecke
             boolean isChecked = !isChecked();
             if (callChangeListener(isChecked)) {
                 setChecked(isChecked);
+                HapticFeedbackUtils.performToggleFeedback(mainSwitchBar);
             } else {
                 // Change checked state back if listener doesn't like it.
                 // Note that CompoundButton maintains internal state to avoid infinite recursion.

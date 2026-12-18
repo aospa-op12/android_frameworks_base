@@ -32,6 +32,7 @@ import android.os.UserHandle;
 import android.util.AttributeSet;
 import android.util.TypedValue;
 import android.view.View;
+import android.widget.CompoundButton;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -43,6 +44,7 @@ import androidx.preference.PreferenceManager;
 import androidx.preference.PreferenceViewHolder;
 import androidx.preference.SwitchPreferenceCompat;
 
+import com.android.settingslib.utils.HapticFeedbackUtils;
 import com.android.settingslib.widget.SettingsThemeHelper;
 
 /**
@@ -52,6 +54,7 @@ import com.android.settingslib.widget.SettingsThemeHelper;
 public class RestrictedSwitchPreference extends SwitchPreferenceCompat implements
         RestrictedPreferenceHelperProvider {
     private final RestrictedPreferenceHelper mHelper;
+    @Nullable private View mSwitchView;
     AppOpsManager mAppOpsManager;
     boolean mUseAdditionalSummary = false;
     CharSequence mRestrictedSwitchSummary;
@@ -124,9 +127,19 @@ public class RestrictedSwitchPreference extends SwitchPreferenceCompat implement
     public void onBindViewHolder(PreferenceViewHolder holder) {
         super.onBindViewHolder(holder);
         final View switchView = holder.findViewById(androidx.preference.R.id.switchWidget);
-        if (switchView != null) {
+        mSwitchView = switchView;
+        if (switchView instanceof CompoundButton compoundButton) {
             final View rootView = switchView.getRootView();
             rootView.setFilterTouchesWhenObscured(true);
+            compoundButton.setOnCheckedChangeListener((buttonView, isChecked) -> {
+                if (!callChangeListener(isChecked)) {
+                    // Keep the widget in sync when the change is rejected.
+                    buttonView.setChecked(!isChecked);
+                    return;
+                }
+                setChecked(isChecked);
+                HapticFeedbackUtils.performToggleFeedback(buttonView);
+            });
         }
 
         mHelper.onBindViewHolder(holder);
@@ -196,7 +209,11 @@ public class RestrictedSwitchPreference extends SwitchPreferenceCompat implement
     @Override
     public void performClick() {
         if (!mHelper.performClick()) {
+            final boolean wasChecked = isChecked();
             super.performClick();
+            if (wasChecked != isChecked() && mSwitchView != null) {
+                HapticFeedbackUtils.performToggleFeedback(mSwitchView);
+            }
         }
     }
 

@@ -32,6 +32,7 @@ import androidx.preference.PreferenceViewHolder;
 
 import com.android.settingslib.RestrictedLockUtils.EnforcedAdmin;
 import com.android.settingslib.core.instrumentation.SettingsJankMonitor;
+import com.android.settingslib.utils.HapticFeedbackUtils;
 import com.android.settingslib.widget.SettingsThemeHelper;
 import com.android.settingslib.widget.theme.R;
 
@@ -88,6 +89,7 @@ public class PrimarySwitchPreference extends RestrictedPreference {
                     SettingsJankMonitor.detectToggleJank(getKey(), mSwitch);
                     setChecked(newChecked);
                     persistBoolean(newChecked);
+                    HapticFeedbackUtils.performToggleFeedback(mSwitch);
                 }
             });
 

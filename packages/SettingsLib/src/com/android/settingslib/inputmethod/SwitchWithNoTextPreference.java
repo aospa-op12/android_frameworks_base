@@ -17,8 +17,12 @@
 package com.android.settingslib.inputmethod;
 
 import android.content.Context;
+import android.widget.CompoundButton;
 
+import androidx.preference.PreferenceViewHolder;
 import androidx.preference.SwitchPreference;
+
+import com.android.settingslib.utils.HapticFeedbackUtils;
 
 public class SwitchWithNoTextPreference extends SwitchPreference {
     private static final String EMPTY_TEXT = "";
@@ -27,5 +31,22 @@ public class SwitchWithNoTextPreference extends SwitchPreference {
         super(context);
         setSwitchTextOn(EMPTY_TEXT);
         setSwitchTextOff(EMPTY_TEXT);
+    }
+
+    @Override
+    public void onBindViewHolder(PreferenceViewHolder holder) {
+        super.onBindViewHolder(holder);
+        final CompoundButton switchView = (CompoundButton) holder.findViewById(
+                androidx.preference.R.id.switchWidget);
+        if (switchView != null) {
+            switchView.setOnCheckedChangeListener((buttonView, isChecked) -> {
+                if (!callChangeListener(isChecked)) {
+                    buttonView.setChecked(!isChecked);
+                    return;
+                }
+                setChecked(isChecked);
+                HapticFeedbackUtils.performToggleFeedback(buttonView);
+            });
+        }
     }
 }

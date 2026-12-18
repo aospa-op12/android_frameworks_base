@@ -25,6 +25,7 @@ android_library {
     use_resource_processor: true,
     static_libs: [
         "MPAndroidChart",
+        "SettingsLibHapticFeedback",
         "SettingsLibColor",
         "androidx.compose.animation_animation",
         "androidx.compose.foundation_foundation",
