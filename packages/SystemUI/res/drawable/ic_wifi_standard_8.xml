@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     Copyright (c) Qualcomm Technologies, Inc. and/or its subsidiaries.
+     Copyright (C) 2026 Paranoid Android
+
+     SPDX-License-Identifier: BSD-3-Clause-Clear
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="17.0dp"
+    android:height="12.58dp"
+    android:viewportWidth="16.21"
+    android:viewportHeight="12.0">
+    <path
+        android:fillColor="@android:color/white"
+        android:fillType="evenOdd"
+        android:pathData="M 14.404 6.800 c -0.984 0.000 -1.640 0.590 -1.640 1.357 c 0.000 0.472 0.262 0.885 0.722 1.121 c -0.525 0.236 -0.853 0.649 -0.853 1.239 c 0.000 0.885 0.656 1.475 1.771 1.475 c 1.050 0.000 1.706 -0.590 1.706 -1.475 c 0.000 -0.590 -0.328 -1.003 -0.853 -1.239 c 0.459 -0.236 0.722 -0.649 0.722 -1.121 c 0.000 -0.767 -0.590 -1.357 -1.574 -1.357 z M 14.404 7.508 c 0.459 0.000 0.787 0.295 0.787 0.649 c 0.000 0.354 -0.328 0.649 -0.787 0.649 c -0.459 0.000 -0.787 -0.295 -0.787 -0.649 c 0.000 -0.354 0.328 -0.649 0.787 -0.649 z M 14.404 9.514 c 0.525 0.000 0.853 0.354 0.853 0.826 c 0.000 0.472 -0.328 0.767 -0.853 0.767 c -0.525 0.000 -0.853 -0.295 -0.853 -0.767 c 0.000 -0.472 0.328 -0.826 0.853 -0.826 z" />
+</vector>

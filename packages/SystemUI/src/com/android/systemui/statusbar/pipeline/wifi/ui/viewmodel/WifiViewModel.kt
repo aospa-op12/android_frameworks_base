@@ -18,6 +18,7 @@ package com.android.systemui.statusbar.pipeline.wifi.ui.viewmodel
 
 import android.content.Context
 import android.net.wifi.ScanResult
+import com.android.settingslib.wifi.WifiUtils
 import com.android.systemui.common.shared.model.Icon
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Background
@@ -171,12 +172,16 @@ private fun WifiNetworkModel.Active.toWifiStandardIcon(): Icon.Resource? {
         return null
     }
     val resId =
-        when (this.wifiStandard) {
-            ScanResult.WIFI_STANDARD_11N -> R.drawable.ic_wifi_standard_4
-            ScanResult.WIFI_STANDARD_11AC -> R.drawable.ic_wifi_standard_5
-            ScanResult.WIFI_STANDARD_11AX -> R.drawable.ic_wifi_standard_6
-            ScanResult.WIFI_STANDARD_11BE -> R.drawable.ic_wifi_standard_7
-            else -> return null
+        if (this.qcaWifiStandard == WifiUtils.QCA_WIFI_STANDARD_11BN) {
+            R.drawable.ic_wifi_standard_8
+        } else {
+            when (this.wifiStandard) {
+                ScanResult.WIFI_STANDARD_11N -> R.drawable.ic_wifi_standard_4
+                ScanResult.WIFI_STANDARD_11AC -> R.drawable.ic_wifi_standard_5
+                ScanResult.WIFI_STANDARD_11AX -> R.drawable.ic_wifi_standard_6
+                ScanResult.WIFI_STANDARD_11BE -> R.drawable.ic_wifi_standard_7
+                else -> return null
+            }
         }
     return Icon.Resource(resId, null)
 }
